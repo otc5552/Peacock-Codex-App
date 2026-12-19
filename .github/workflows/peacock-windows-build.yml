@@ -1,0 +1,33 @@
+name: Build Peacock Codex (Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Peacock Codex desktop
+        working-directory: packages/desktop
+        env:
+          OPENCODE_RUNE_BUILD_CHANNEL: stable
+          OPENCODE_RUNE_WINDOW_TITLE: Peacock Codex
+        run: cargo build --release -p opencode-desktop --bin peacock-codex
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item packages/desktop/target/release/peacock-codex.exe dist/
+          Copy-Item packages/desktop/apps/desktop/assets/peacock-codex.ico dist/
+          Copy-Item packages/desktop/apps/desktop/assets/peacock-codex-logo.jpg dist/
+          Compress-Archive -Path dist/* -DestinationPath PeacockCodex-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeacockCodex-windows
+          path: PeacockCodex-windows.zip
